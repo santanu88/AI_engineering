@@ -85,7 +85,7 @@ const tools: ResponsesRequestToolFunction[] = [
 
 const inputs: InputsUnion1[] = [
   {
-    content: "what is the weather in cuttack and bhuvaneshwar",
+    content: "what is the weather in cuttack and bhuvaneshwar, make one tool call at a time, do not do paralell toolcalls",
     role: "user",
   },
 ];
