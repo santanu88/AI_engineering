@@ -56,7 +56,7 @@ import type {
 
 require("dotenv").config();
 const client = new OpenRouter({
-  apiKey: process.env.API_KEY,
+  apiKey: process.env.OPENROUTER_API_KEY,
 });
 
 //weather api
@@ -75,7 +75,7 @@ const tools: ResponsesRequestToolFunction[] = [
       properties: {
         city: {
           type: "string",
-          dessription: "the city whose weather we want",
+          description: "the city whose weather we want",
         },
       },
       required: ["city"],
@@ -85,7 +85,7 @@ const tools: ResponsesRequestToolFunction[] = [
 
 const inputs: InputsUnion1[] = [
   {
-    content: "what is the weather in cuttack",
+    content: "what is the weather in cuttack and bhuvaneshwar",
     role: "user",
   },
 ];
@@ -128,7 +128,7 @@ function isFunctionCallOrReasoningItem(
 
 const response = await client.responses.send({
   responsesRequest: {
-    model: "openai/gpt-5.2",
+    model: "nvidia/nemotron-3.5-lightning:free",
     input: inputs,
     stream: false,
     tools,       /////ascess to the tools
@@ -162,7 +162,7 @@ for (const toolcall of toolcalls) {
 //resend the the message to llm
 const response_2 = await client.responses.send({
   responsesRequest: {
-    model: "openai/gpt-5.2",
+    model: "nvidia/nemotron-3.5-lightning:free",
     input: inputs,
     stream: false,
     tools,
@@ -172,10 +172,10 @@ const response_2 = await client.responses.send({
 if (!("output" in response_2)) {
   throw new Error("Expected a non-streaming response");
 }
-const message = response.output.find((item) => item.type === "message");
+const message = response_2.output.find((item) => item.type === "message");
 const text = message?.content.find((part) => part.type === "output_text")?.text;
 if (!text) {
   // A completed response can still carry no text. Handle it instead of showing a blank.
-  throw new Error(`Empty reply (response ${response.id})`);
+  throw new Error(`Empty reply (response ${response_2.id})`);
 }
 console.log(text);
