@@ -123,14 +123,35 @@ function isFunctionCallOrReasoningItem(
 }
 
 while (1) {
-  const response = await client.responses.send({
+  const stream = await client.responses.send({
     responsesRequest: {
       model: "nvidia/nemotron-3.5-lightning:free",
       input: inputs,
-      stream: false,
+      stream: true,
       tools, /////ascess to the tools
     },
   });
+
+  let response: OpenResponsesResult | undefined;//response starts empty (undefined) because the full result only arrives at the end.
+  let printedText = false; //printedText starts as false because nothing has been printed yet.
+
+  for await (const event of stream) {
+    if (event.type === "response.output_text.delta") {
+      process.stdout.write(event.delta); //delta is the next small piece of text. It gets printed immediately, and the flag records that you got text. prints as it arrives
+      printedText = true;
+    } else if (event.type === "response.completed") {
+      response = event.response; // the full response, same shape as before
+    } else if (
+      event.type === "response.failed" ||
+      event.type === "response.incomplete" ||
+      event.type === "error"
+    ) {
+      throw new Error(`Stream failed: ${JSON.stringify(event)}`);
+    }
+  }
+
+  if (printedText) process.stdout.write("\n");
+  if (!response) throw new Error("Stream ended without response.completed");
 
   //the response i get to check any tool call should execute
   const toolcalls = response.output.filter((x) => x.type === "function_call");
